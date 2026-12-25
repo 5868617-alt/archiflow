@@ -537,6 +537,67 @@ log((await q(`select count(*) from auth.mfa_factors where user_id = '${YOAV}'`))
 const errsE = [...mf2.errors].filter((e) => !/ERR_TUNNEL|fonts|Failed to load resource|401|403|422/.test(e));
 await mf2.context().close();
 
+// ---------------------------------------------------------------- December: import, proposals, calendar link, legal pages
+{
+  const im = await newPage(browser);
+  await login(im, 'yoav');
+  // import from a CSV with Hebrew headers (as Excel saves it)
+  fs.writeFileSync('/tmp/claude-0/import.csv', '\uFEFFשם הלקוח,טלפון,מייל,עיר\r\nמשפחת ייבוא,050-1112233,import1@example.com,חולון\r\nמשפחת ייבוא ב,,,בת ים\r\n');
+  await go(im, '/settings/data');
+  await im.setInputFiles('#imp-file', '/tmp/claude-0/import.csv');
+  await im.waitForSelector('text=התאמת עמודות');
+  await im.click('button:has-text("ייבוא 2 לקוחות")'); await waitWrites(im);
+  log((await q("select count(*) from public.clients where name in ('משפחת ייבוא','משפחת ייבוא ב')")) === '2' && (await q("select count(*) from public.client_contacts where email = 'import1@example.com' and phone = '050-1112233'")) === '1', 'import: clients and contacts from a CSV are saved in the DB', await badToasts(im));
+  fs.writeFileSync('/tmp/claude-0/import-p.csv', 'שם הפרויקט,לקוח,עיר,תקציב,תאריך יעד\r\nשיפוץ מיובא,משפחת ייבוא,חולון,"350,000",30.09.2027\r\nבית מיובא,לקוח חדש מייבוא,רחובות,900000,\r\n');
+  await go(im, '/settings/data');
+  await im.click('.btn-group button:has-text("פרויקטים")');
+  await im.setInputFiles('#imp-file', '/tmp/claude-0/import-p.csv');
+  await im.waitForSelector('text=התאמת עמודות');
+  await im.click('button:has-text("ייבוא 2 פרויקטים")'); await waitWrites(im);
+  log((await q("select count(*) from public.projects p join public.clients c on c.id = p.client_id where p.name = 'שיפוץ מיובא' and c.name = 'משפחת ייבוא' and p.exec_budget = 350000 and p.due_date = '2027-09-30' and p.status = 'lead'")) === '1', 'import: projects link to existing clients, with budget and date', await badToasts(im));
+  log((await q("select count(*) from public.projects p join public.clients c on c.id = p.client_id join public.project_assignments a on a.project_id = p.id where p.name = 'בית מיובא' and c.name = 'לקוח חדש מייבוא'")) === '1', 'import: a missing client is created, and the importer leads the project');
+
+  // proposal: write, send, the client signs
+  await go(im, `/projects/${P1}/proposals`);
+  await im.click('button:has-text("הצעת מחיר חדשה")');
+  await im.fill('#pr-t', 'הצעה חיה לבדיקה');
+  await im.click('.modal-foot .btn.primary'); await waitWrites(im);
+  const prId = await q("select id from public.proposals where title = 'הצעה חיה לבדיקה' and status = 'draft'");
+  log(!!prId, 'proposal: a draft from the fee milestones is saved', await badToasts(im));
+  await im.locator('.card', { hasText: 'הצעה חיה לבדיקה' }).locator('button:has-text("שליחה ללקוח לחתימה")').click();
+  await im.click('.modal-foot .btn.primary'); await waitWrites(im);
+  log((await q(`select status from public.proposals where id = '${prId}'`)) === 'sent', 'proposal: sent through the server function', await badToasts(im));
+  // calendar link
+  await go(im, '/calendar');
+  await im.click('button:has-text("יצירת קישור ליומן")'); await waitWrites(im);
+  const calUrl = await im.inputValue('#cal-url').catch(() => '');
+  log(/functions\/v1\/calendar-feed\?t=[0-9a-f]{64}$/.test(calUrl) && (await q("select count(*) from public.calendar_feeds f join auth.users u on u.id = f.user_id where u.email = 'yoav@levibarak.example.co.il'")) === '1', 'calendar: a private link is created and only its hash is stored');
+  const ev = await q(`select public.calendar_feed_events('${calUrl.split('t=')[1]}')::text`);
+  log(!!ev && ev.includes('"events"'), 'calendar: the link returns the events');
+  await im.context().close();
+
+  const cl = await newPage(browser);
+  await login(cl, 'dana');
+  await go(cl, '/portal/proposals');
+  const card = cl.locator('.card', { hasText: 'הצעה חיה לבדיקה' });
+  await card.locator('.prop-sign .btn.primary').click();
+  log(await card.locator('text=יש להקליד את השם המלא').isVisible(), 'proposal: signing without a name is stopped');
+  await card.locator('.prop-sign input').first().fill('דנה כהן');
+  await card.locator('.prop-sign .check').click();
+  await card.locator('.prop-sign .btn.primary').click(); await waitWrites(cl);
+  log((await q(`select status || '|' || signer_name || '|' || (signed_hash = private.proposal_hash(p))::text from public.proposals p where id = '${prId}'`)) === 'signed|דנה כהן|true', 'proposal: the client signs in the portal (name, account, hash of what was signed)', await badToasts(cl));
+  await cl.context().close();
+
+  const lg = await newPage(browser);
+  await lg.goto(BASE + '/#/terms'); await settle(lg);
+  log(await lg.isVisible('h1:has-text("תנאי שימוש")'), 'legal: terms page opens without signing in');
+  await lg.goto(BASE + '/#/privacy'); await settle(lg);
+  log(await lg.isVisible('h1:has-text("מדיניות פרטיות")') && await lg.isVisible('text=פרנקפורט'), 'legal: privacy page opens and says where data is stored');
+  await lg.goto(BASE + '/#/register'); await settle(lg);
+  log((await lg.locator('label[for=rg-t] a[href="#/terms"]').count()) === 1, 'legal: the sign-up checkbox links to the terms');
+  await lg.context().close();
+}
+
 // ---------------------------------------------------------------- separate platform-console entrance
 const ad = await newPage(browser);
 await ad.goto(BASE + '/#/login'); await settle(ad);

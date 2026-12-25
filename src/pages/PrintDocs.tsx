@@ -135,3 +135,33 @@ export function FeeRequestDoc({ f }: { f: T.FeeMilestone }) {
     </PrintDoc>
   );
 }
+
+// ---------------------------------------------------------------- fee proposal (with the client's signature once signed)
+export function ProposalDoc({ r }: { r: T.Proposal }) {
+  const { db } = useStore();
+  const p = projectOf(db, r.projectId)!; const cl = clientOf(db, p.clientId); const c = cl?.contacts[0];
+  const number = `${p.code || 'PR'}-P${String(db.proposals.filter((x) => x.projectId === p.id).reverse().findIndex((x) => x.id === r.id) + 1).padStart(2, '0')}`;
+  const vat = r.vatIncluded ? 0 : r.total * VAT;
+  return (
+    <PrintDoc kind="הצעת מחיר" number={number} when={r.sentAt || r.createdAt}
+      foot={r.status === 'signed' ? <>נחתם דיגיטלית בפורטל הלקוחות. {r.signedHash && r.signedHash !== 'הדגמה' ? <>טביעת המסמך (SHA-256): <bdi className="ltr">{r.signedHash.slice(0, 16)}…</bdi></> : null}</> : <>ההצעה בתוקף עד {date(r.validUntil)}.</>}>
+      <Parties items={[
+        ['לכבוד', <><b>{cl?.name || '—'}</b>{c ? <div>{c.name}</div> : null}</>],
+        ['פרויקט', <><b>{p.name}</b><div>{[p.address, p.city].filter(Boolean).join(', ')}</div></>],
+        ['בתוקף עד', date(r.validUntil)],
+      ]} />
+      <h2 className="pdoc-title">{r.title}</h2>
+      {r.intro ? <p className="pre-wrap">{r.intro}</p> : null}
+      <table className="pdoc-table">
+        <thead><tr><th>שלב / שירות</th><th className="num">סכום</th></tr></thead>
+        <tbody>{r.items.map((i, k) => <tr key={k}><td><b>{i.name}</b>{i.note ? <div className="xs muted">{i.note}</div> : null}</td><td className="num">{ils(i.amount)}</td></tr>)}</tbody>
+        <tfoot>
+          {r.vatIncluded ? null : <tr><td>מע״מ {Math.round(VAT * 100)}%</td><td className="num">{ils(vat)}</td></tr>}
+          <tr className="pdoc-total"><td>סה״כ{r.vatIncluded ? ' (כולל מע״מ)' : ''}</td><td className="num">{ils(r.total + vat)}</td></tr>
+        </tfoot>
+      </table>
+      {r.terms ? <section className="pdoc-sec"><h3>תנאים</h3><p className="pre-wrap">{r.terms}</p></section> : null}
+      <section className="pdoc-sec"><h3>חתימה</h3>{r.status === 'signed' ? <p><b>{r.signerName}</b> אישר/ה וחתם/ה ב-{date((r.signedAt || '').slice(0, 10))} בשעה {(r.signedAt || '').slice(11, 16)}.</p> : <p className="muted">טרם נחתם.</p>}</section>
+    </PrintDoc>
+  );
+}

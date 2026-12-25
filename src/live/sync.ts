@@ -67,6 +67,20 @@ export async function push(c: PushCtx, before: any, after: any): Promise<void> {
       await removeOrphanFiles(api).catch(() => undefined);
       return;
     }
+    case 'sendProposal': await api.rpc('send_proposal', { p_proposal: c.args[0] }); return;
+    case 'signProposal': await api.rpc('sign_proposal', { p_proposal: c.args[0], p_name: c.args[1], p_agree: true }); return;
+    case 'declineProposal': await api.rpc('decline_proposal', { p_proposal: c.args[0], p_comment: c.args[1] }); return;
+    case 'cancelProposal': await api.rpc('cancel_proposal', { p_proposal: c.args[0] }); return;
+    case 'importData': {
+      // clients must exist before the projects that point at them, so this runs in order and not through the table diffs
+      const [cls, prs] = c.args as [T.Client[], T.Project[]];
+      for (const cl of cls) { await api.insert('clients', withOffice(toRow.client(cl))); for (const ct of cl.contacts) await api.insert('client_contacts', withOffice(toRow.contact(ct, cl.id))); }
+      for (const p of prs) {
+        await api.insert('projects', withOffice(toRow.project(p)));
+        await api.insert('project_assignments', withOffice({ project_id: p.id, user_id: p.leadId, role_in_project: 'אחראי/ת פרויקט' }));
+      }
+      return;
+    }
     case 'setOfficeStatus': { const [oid, status, note] = c.args; await api.rpc('admin_set_subscription_status', { p_office: oid, p_status: E.sub.db(status), p_note: note || 'שינוי ידני מקונסולת הניהול' }); return; }
   }
 
@@ -308,6 +322,8 @@ export async function push(c: PushCtx, before: any, after: any): Promise<void> {
   simple(ops, api, before.timeEntries, after.timeEntries, 'time_entries', (x: any) => withOffice(toRow.timeEntry(x)));
   simple(ops, api, before.siteVisits, after.siteVisits, 'site_visits', (x: any) => withOffice({ ...toRow.visit(x), created_by: me.id }), ['created_by']);
   simple(ops, api, before.siteFindings, after.siteFindings, 'site_findings', (x: any) => withOffice(toRow.finding(x)));
+  // proposals: only drafts change here (content); every status step is a server function above
+  simple(ops, api, (before.proposals || []).filter((x: T.Proposal) => x.status === 'draft'), (after.proposals || []).filter((x: T.Proposal) => x.status === 'draft'), 'proposals', (x: any) => withOffice(toRow.proposal(x)));
   simple(ops, api, before.moodItems, after.moodItems, 'mood_items', (x: any) => withOffice(toRow.mood(x)));
   simple(ops, api, before.libraryItems, after.libraryItems, 'library_items', (x: any) => withOffice(toRow.library(x)));
 

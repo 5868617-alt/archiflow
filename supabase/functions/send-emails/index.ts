@@ -18,7 +18,7 @@ function render(row: any, appUrl: string) {
   const link = p.token ? `${appUrl}/accept-invite?token=${encodeURIComponent(p.token)}` : `${appUrl}${row.related_link || ''}`;
   const cta: Record<string, string> = {
     team_invite: 'הצטרפות למשרד', portal_invite: 'כניסה לפורטל', approval_request: 'צפייה ואישור', approval_reminder: 'צפייה ואישור',
-    meeting_invite: 'פרטי הפגישה', meeting_summary: 'לסיכום', budget_alert: 'לתקציב', daily_digest: 'ליום שלי', fee_request: 'לפרטים', purchase_order: 'להזמנה',
+    proposal: 'צפייה וחתימה', site_report: 'לדו״ח הפיקוח', client_brief: 'לשאלון', meeting_invite: 'פרטי הפגישה', meeting_summary: 'לסיכום', budget_alert: 'לתקציב', daily_digest: 'ליום שלי', fee_request: 'לפרטים', purchase_order: 'להזמנה',
   };
   // brand: plum #3D2233, peach #EFB0A1, pink #F4AFB4 on a warm paper background
   const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#FBF7F5;font-family:Arial,Helvetica,sans-serif;color:#3D2233">

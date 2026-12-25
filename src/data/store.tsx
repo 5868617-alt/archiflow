@@ -17,7 +17,7 @@ export function makeSeedDB() {
     tickets: seed.tickets, auditLog: seed.auditLog, systemEvents: seed.systemEvents, announcements: seed.announcements,
     retentionPolicies: seed.retentionPolicies, helpArticles: seed.helpArticles, faqs: seed.faqs,
     projectPhases: seed.projectPhases, permits: seed.permits, consultants: seed.consultants, timeEntries: seed.timeEntries, memberRates: seed.memberRates,
-    siteVisits: seed.siteVisits, siteFindings: seed.siteFindings, clientBriefs: seed.clientBriefs, moodItems: seed.moodItems, libraryItems: seed.libraryItems,
+    siteVisits: seed.siteVisits, siteFindings: seed.siteFindings, clientBriefs: seed.clientBriefs, proposals: seed.proposals, moodItems: seed.moodItems, libraryItems: seed.libraryItems,
     branding: {} as T.Branding,
     settings: {
       memberCanSeeFinance: false, memberSeesAllProjects: false, clientSeesBudgetSummary: true, adminCanManageBilling: false,
@@ -35,7 +35,7 @@ export type DB = ReturnType<typeof makeSeedDB> & {
   invoices: T.Invoice[]; pricingChanges: T.PricingChange[]; platformOffices: T.PlatformOffice[]; tickets: T.Ticket[]; auditLog: T.AuditEntry[];
   systemEvents: T.SystemEvent[]; announcements: T.Announcement[];
   projectPhases: T.ProjectPhase[]; permits: T.Permit[]; consultants: T.Consultant[]; timeEntries: T.TimeEntry[]; memberRates: T.MemberRate[];
-  siteVisits: T.SiteVisit[]; siteFindings: T.SiteFinding[]; clientBriefs: T.ClientBrief[]; moodItems: T.MoodItem[]; libraryItems: T.LibraryItem[]; branding: T.Branding;
+  siteVisits: T.SiteVisit[]; siteFindings: T.SiteFinding[]; clientBriefs: T.ClientBrief[]; proposals: T.Proposal[]; moodItems: T.MoodItem[]; libraryItems: T.LibraryItem[]; branding: T.Branding;
 };
 
 const KEY = 'archiflow.demo.v3';

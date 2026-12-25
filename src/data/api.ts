@@ -201,6 +201,45 @@ export const A = {
     logActivity(db, ctx, projectId, `שיוך ${userName(db, userId)} לפרויקט`);
   },
   unassign(db: DB, ctx: C, projectId: string, userId: string) { db.assignments = db.assignments.filter((a) => !(a.projectId === projectId && a.userId === userId)); },
+  // fee proposals: drafts are edited freely; sending, signing and cancelling are visible steps (server functions in the live site)
+  saveProposal(db: DB, ctx: C, p: T.Proposal, isNew: boolean) {
+    const row = { ...p, total: p.items.reduce((n, i) => n + (Number(i.amount) || 0), 0) };
+    if (isNew) db.proposals.unshift(row); else { const i = db.proposals.findIndex((x) => x.id === p.id); if (i >= 0 && db.proposals[i].status === 'draft') db.proposals[i] = row; }
+  },
+  deleteProposal(db: DB, ctx: C, id: string) { db.proposals = db.proposals.filter((x) => !(x.id === id && x.status === 'draft')); },
+  sendProposal(db: DB, ctx: C, id: string) {
+    const r = byId(db.proposals, id)!; if (r.status !== 'draft') return;
+    r.status = 'sent'; r.sentAt = todayISO;
+    const p = byId(db.projects, r.projectId)!; const cl = byId(db.clients, p.clientId);
+    for (const ct of (cl?.contacts || []).filter((c) => c.portal === 'פעיל')) {
+      simulateEmail(db, ct.email, `הצעת מחיר: ${r.title}`, 'proposal', '/portal/proposals');
+      if (ct.userId) notify(db, ct.userId, { kind: 'approval', title: 'הצעת מחיר מחכה לחתימה', body: r.title, link: '/portal/proposals' });
+    }
+    logActivity(db, ctx, r.projectId, `נשלחה הצעת מחיר: ${r.title}`, `/projects/${r.projectId}/proposals`);
+  },
+  signProposal(db: DB, ctx: C, id: string, name: string) {
+    const r = byId(db.proposals, id)!; if (r.status !== 'sent') return;
+    const p = byId(db.projects, r.projectId)!; const ct = byId(db.clients, p.clientId)?.contacts.find((c) => c.userId === ctx.me.id);
+    r.status = 'signed'; r.signedAt = nowStamp(); r.signerName = name.trim(); r.signedContactId = ct?.id; r.signedHash = 'הדגמה';
+    notify(db, r.createdBy, { kind: 'approval', title: `${ct?.name || name} חתם/ה על הצעת המחיר`, body: r.title, link: `/projects/${r.projectId}/proposals` });
+    logActivity(db, ctx, r.projectId, `הצעת המחיר "${r.title}" נחתמה על ידי ${name.trim()}`, `/projects/${r.projectId}/proposals`);
+  },
+  declineProposal(db: DB, ctx: C, id: string, comment: string) {
+    const r = byId(db.proposals, id)!; if (r.status !== 'sent') return;
+    r.status = 'declined'; r.clientComment = comment.trim();
+    notify(db, r.createdBy, { kind: 'approval', title: 'הלקוח ביקש שינוי בהצעת המחיר', body: `${r.title} – "${comment.trim()}"`, link: `/projects/${r.projectId}/proposals` });
+    logActivity(db, ctx, r.projectId, `הלקוח ביקש שינוי בהצעת המחיר "${r.title}"`, `/projects/${r.projectId}/proposals`);
+  },
+  cancelProposal(db: DB, ctx: C, id: string) {
+    const r = byId(db.proposals, id)!; if (r.status !== 'sent' && r.status !== 'declined') return;
+    r.status = 'cancelled'; logActivity(db, ctx, r.projectId, `הצעת המחיר "${r.title}" בוטלה`, `/projects/${r.projectId}/proposals`);
+  },
+  // import from a file: new clients first, then projects (each with its lead assigned)
+  importData(db: DB, ctx: C, clients: T.Client[], projects: T.Project[]) {
+    db.clients.unshift(...clients);
+    for (const p of projects) { db.projects.unshift(p); db.assignments.push({ id: uid('as'), projectId: p.id, userId: p.leadId, roleInProject: 'אחראי/ת פרויקט' }); }
+    logActivity(db, ctx, null, `ייבוא מקובץ: ${projects.length ? `${projects.length} פרויקטים, ` : ''}${clients.length} לקוחות`, projects.length ? '/projects' : '/clients');
+  },
   // clients
   saveClient(db: DB, ctx: C, data: T.Client, isNew: boolean) {
     if (isNew) db.clients.unshift(data); else { const i = db.clients.findIndex((c) => c.id === data.id); db.clients[i] = data; }

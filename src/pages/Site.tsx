@@ -1,5 +1,7 @@
 // Site supervision: visits, findings with photos, a report for the client and a printable copy.
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useOnline, useQueue, enqueueFinding, dropQueued, dataUrlToFile } from '../lib/offline';
+import { shrinkImage } from '../data/architect';
 import { LuHardHat, LuPlus, LuSend, LuPrinter, LuPencil, LuTrash2, LuListChecks, LuMapPin, LuUser, LuCalendarClock, LuCheck, LuArrowRight, LuCamera } from 'react-icons/lu';
 import { PrintModal } from './PrintDocs';
 import { useStore } from '../data/store';
@@ -7,6 +9,7 @@ import { A, uid, projectOf, clientOf, openFindings } from '../data/api';
 import { SEVERITY, FINDING_STATUS, NEXT_FINDING } from '../data/architect';
 import type * as T from '../data/types';
 import { todayISO, daysFromToday, IS_LIVE } from '../data/dates';
+import { WhatsAppBtn, portalLink } from '../ui/WhatsApp';
 import { Btn, Card, Badge, Empty, Modal, Field, Input, Select, Textarea, Callout, IconBtn, Confirm, CameraButton, cx } from '../ui/core';
 import { StoredImage, useStoreImage, ImagePick } from '../ui/StoredImage';
 import { BrandMark } from './Branding';
@@ -67,9 +70,10 @@ function VisitDetail({ v, onBack }: { v: T.SiteVisit; onBack: () => void }) {
         <Btn kind="ghost" size="sm" icon={LuArrowRight} onClick={onBack}>לכל הביקורים</Btn>
         <div className="row g8 wrap">
           <Btn size="sm" icon={LuPrinter} onClick={() => setPrint(true)}>דו״ח להדפסה / PDF</Btn>
-          {v.status === 'draft' ? <Btn size="sm" kind="primary" icon={LuSend} onClick={() => setSend(true)}>שליחה ללקוח</Btn> : <Badge tone="ok" dot>נשלח ללקוח {v.sentAt ? dateTime(v.sentAt) : ''}</Badge>}
+          {v.status === 'draft' ? <Btn size="sm" kind="primary" icon={LuSend} onClick={() => setSend(true)}>שליחה ללקוח</Btn> : <><Badge tone="ok" dot>נשלח ללקוח {v.sentAt ? dateTime(v.sentAt) : ''}</Badge>{portal[0] ? <WhatsAppBtn phone={portal[0].phone} text={`שלום ${portal[0].name}, דו״ח הפיקוח מהביקור ב-${date(v.date)} באתר (${p.name}) מחכה לך בפורטל, כולל תמונות וממצאים: ${portalLink('/site')}`} /> : null}</>}
         </div>
       </div>
+      {IS_LIVE ? <OfflineQueue v={v} /> : null}
       <Card title={`ביקור פיקוח · ${date(v.date)}`} icon={LuHardHat} actions={<><IconBtn icon={LuPencil} label="עריכת פרטי הביקור" onClick={() => setEdit(true)} /><IconBtn icon={LuTrash2} label="מחיקת הביקור" onClick={() => setDel(true)} /></>}>
         <div className="stack">
           {v.attendees ? <div className="small"><b>נכחו:</b> {v.attendees}</div> : null}
@@ -142,12 +146,27 @@ function FindingForm({ v, f: f0, onClose }: { v: T.SiteVisit; f: T.SiteFinding |
   const storeImage = useStoreImage();
   const [f, setF] = useState<T.SiteFinding>(f0 || { id: uid('sf'), projectId: v.projectId, visitId: v.id, title: '', location: '', responsible: '', severity: 'medium', status: 'open' });
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const pick = async (file: File) => { setBusy(true); const p = await storeImage(file, 'site-photos', v.projectId); setBusy(false); if (p) setF((x) => ({ ...x, photo: p })); };
+  const online = useOnline();
+  const offline = IS_LIVE && !online;
+  const [photoData, setPhotoData] = useState<string>('');
+  const pick = async (file: File) => {
+    setBusy(true);
+    // no signal: keep a light copy on the phone and upload it later with the finding
+    if (offline) { try { setPhotoData(await shrinkImage(file, 1600, 0.82)); } catch { toast('לא הצלחנו לשמור את התמונה', 'bad'); } setBusy(false); return; }
+    const p = await storeImage(file, 'site-photos', v.projectId); setBusy(false); if (p) { setF((x) => ({ ...x, photo: p })); setPhotoData(''); }
+  };
+  const save = () => {
+    if (!f.title.trim()) { setErr('יש לתאר את הממצא'); return; }
+    const row = { ...f, title: f.title.trim() };
+    if (offline) { enqueueFinding({ finding: row, isNew: !f0, photoData: photoData || undefined, at: new Date().toISOString() }); toast('אין חיבור כרגע. הממצא נשמר בטלפון ויישלח כשהחיבור יחזור.', 'info'); onClose(); return; }
+    run(A.saveFinding, row, !f0); toast(f0 ? 'הממצא עודכן' : 'הממצא נוסף'); onClose();
+  };
   return (
     <Modal title={f0 ? 'עריכת ממצא' : 'ממצא חדש'} onClose={onClose} foot={<>
-      <Btn kind="primary" disabled={busy} onClick={() => { if (!f.title.trim()) { setErr('יש לתאר את הממצא'); return; } run(A.saveFinding, { ...f, title: f.title.trim() }, !f0); toast(f0 ? 'הממצא עודכן' : 'הממצא נוסף'); onClose(); }}>{busy ? 'מעלה תמונה…' : 'שמירה'}</Btn>
+      <Btn kind="primary" disabled={busy} onClick={save}>{busy ? (offline ? 'שומר תמונה…' : 'מעלה תמונה…') : offline ? 'שמירה בטלפון' : 'שמירה'}</Btn>
       <Btn kind="ghost" onClick={onClose}>ביטול</Btn>
-      {f0 ? <Btn kind="danger" icon={LuTrash2} style={{ marginInlineStart: 'auto' }} onClick={() => { run(A.deleteFinding, f0.id); toast('הממצא נמחק'); onClose(); }}>מחיקה</Btn> : null}</>}>
+      {f0 && !offline ? <Btn kind="danger" icon={LuTrash2} style={{ marginInlineStart: 'auto' }} onClick={() => { run(A.deleteFinding, f0.id); toast('הממצא נמחק'); onClose(); }}>מחיקה</Btn> : null}</>}>
+      {offline ? <Callout kind="warn" title="אין חיבור לאינטרנט">אפשר להמשיך לעבוד: הממצא והתמונה יישמרו בטלפון הזה ויישלחו לבד כשהחיבור יחזור.</Callout> : null}
       <div className="form-grid">
         <Field label="מה נמצא *" full error={err} htmlFor="ff-t"><Input id="ff-t" value={f.title} invalid={err} maxLength={200} onChange={(e: any) => setF({ ...f, title: e.target.value })} placeholder="לדוגמה: חסר איטום בפינת המקלחת" /></Field>
         <Field label="מיקום" htmlFor="ff-l"><Input id="ff-l" value={f.location} onChange={(e: any) => setF({ ...f, location: e.target.value })} placeholder="חדר רחצה הורים" /></Field>
@@ -157,7 +176,7 @@ function FindingForm({ v, f: f0, onClose }: { v: T.SiteVisit; f: T.SiteFinding |
         <div className="field full">
           <span className="lbl">תמונה מהאתר</span>
           <div className="row g8 wrap" style={{ alignItems: 'center' }}>
-            {f.photo ? <StoredImage bucket="site-photos" src={f.photo} alt="תמונת הממצא" className="finding-photo" /> : null}
+            {photoData ? <img src={photoData} alt="תמונת הממצא (שמורה בטלפון)" className="finding-photo" /> : f.photo ? <StoredImage bucket="site-photos" src={f.photo} alt="תמונת הממצא" className="finding-photo" /> : null}
             <CameraButton onFile={pick} />
             <ImagePick id="ff-photo" onFile={pick} label={f.photo ? 'החלפת תמונה' : 'בחירת תמונה'} />
             {f.photo ? <Btn size="sm" kind="ghost" onClick={() => setF({ ...f, photo: undefined })}>הסרה</Btn> : null}
@@ -166,6 +185,37 @@ function FindingForm({ v, f: f0, onClose }: { v: T.SiteVisit; f: T.SiteFinding |
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** findings saved on this phone while there was no connection; sent automatically when it is back */
+function OfflineQueue({ v }: { v: T.SiteVisit }) {
+  const { run, toast } = useStore();
+  const storeImage = useStoreImage();
+  const online = useOnline();
+  const q = useQueue(v.id);
+  const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const sendAll = async () => {
+    if (sending.current) return; sending.current = true; setBusy(true);
+    let n = 0;
+    for (const x of q) {
+      let finding = x.finding;
+      if (x.photoData) { const p = await storeImage(dataUrlToFile(x.photoData, 'site.jpg'), 'site-photos', v.projectId); if (!p) break; finding = { ...finding, photo: p }; }
+      run(A.saveFinding, finding, x.isNew); dropQueued(x.finding.id); n++;
+    }
+    sending.current = false; setBusy(false);
+    if (n) toast(n === 1 ? 'הממצא שנשמר בטלפון נשלח' : `${n} ממצאים שנשמרו בטלפון נשלחו`);
+  };
+  useEffect(() => { if (online && q.length) sendAll(); }, [online]); // eslint-disable-line
+  if (online && !q.length) return null;
+  return (
+    <Callout kind={online ? 'info' : 'warn'} title={online ? `${q.length} ממצאים מחכים לשליחה` : 'אין חיבור לאינטרנט'}>
+      <div className="col g8">
+        <span>{online ? 'הממצאים נשמרו בטלפון כשלא היה חיבור.' : `אפשר להמשיך לתעד: ממצאים חדשים נשמרים בטלפון הזה${q.length ? ` (${q.length} שמורים כרגע)` : ''} ויישלחו לבד כשהחיבור יחזור. לא לנקות את נתוני הדפדפן עד אז.`}</span>
+        {online && q.length ? <div><Btn size="sm" kind="primary" disabled={busy} onClick={sendAll}>{busy ? 'שולח…' : 'שליחה עכשיו'}</Btn></div> : null}
+      </div>
+    </Callout>
   );
 }
 

@@ -29,6 +29,7 @@ import { HelpCenter, HelpArticle, SupportPage, TicketDetail } from './pages/Help
 import { PortalRouter } from './pages/Portal';
 import { AdminRouter } from './pages/Admin';
 import { AccessibilityStatement } from './pages/AccessibilityStatement';
+import { TermsPage, PrivacyPage } from './pages/Legal';
 import { TimePage } from './pages/Time';
 import { LibraryPage } from './pages/Library';
 import { Landing } from './pages/Landing';
@@ -97,6 +98,8 @@ export function App() {
   const { segs } = parseRoute(path);
   const a = segs[0];
   if (a === 'accessibility') return <PublicShell><AccessibilityStatement /></PublicShell>;
+  if (a === 'terms') return <PublicShell><TermsPage /></PublicShell>;
+  if (a === 'privacy') return <PublicShell><PrivacyPage /></PublicShell>;
   if (live) {
     if (a === 'accept-invite') return <PublicShell plain><LiveAcceptInvite /></PublicShell>;
     if (a === 'reset-password') return <PublicShell plain><LiveResetPassword /></PublicShell>;

@@ -5,6 +5,7 @@ import { useStore } from '../data/store';
 import { visibleProjects, A, uid, contactOf, projectOf, hasFeature } from '../data/api';
 import type * as T from '../data/types';
 import { todayISO } from '../data/dates';
+import { WhatsAppBtn, portalLink } from '../ui/WhatsApp';
 import { PageHead, Btn, SearchBox, Chips, DataTable, StatusBadge, Card, KV, Tabs, Modal, Field, Input, Select, Textarea, Empty, Callout, Badge, IconBtn, Menu, MenuItem } from '../ui/core';
 import { FileIcon } from '../ui/charts';
 import { date, dateTime, ago } from '../lib/format';
@@ -128,6 +129,7 @@ export function ClientDetail({ id }: { id: string }) {
                   <div className="row between g8"><b>{ct.name}</b><StatusBadge s={ct.portal} /></div>
                   <div className="xs muted">{ct.role}</div>
                   <div className="small row g12 wrap"><span className="row g4 ltr"><LuPhone aria-hidden style={{ width: 13 }} />{ct.phone}</span><span className="row g4 ltr"><LuMail aria-hidden style={{ width: 13 }} />{ct.email}</span></div>
+                  {ct.phone ? <div><WhatsAppBtn phone={ct.phone} label="וואטסאפ" text={ct.portal === 'פעיל' ? `שלום ${ct.name}, יש עדכונים חדשים בפורטל הפרויקט של ${db.office.name}: ${portalLink()}` : ct.portal === 'הוזמן' ? `שלום ${ct.name}, שלחנו לך מייל עם הזמנה לפורטל הלקוחות של ${db.office.name}. שם אפשר לראות את התקדמות הפרויקט, לאשר פריטים ולהעלות מסמכים. אם המייל לא הגיע, כדאי לבדוק בתיקיית הספאם.` : `שלום ${ct.name}, `} /></div> : null}
                   {me.role !== 'member' && portalOn ? (
                     <div className="row g8 wrap mt8">
                       {ct.portal === 'ללא גישה' || ct.portal === 'מושהה' ? <Btn size="sm" kind="navy" onClick={() => { run(A.setPortal, c.id, ct.id, 'הוזמן'); toast(IS_LIVE ? `הזמנה לפורטל נוצרה עבור ${ct.name} (המייל בתור לשליחה)` : `הזמנה לפורטל נרשמה עבור ${ct.name} (מייל מדומה – לא נשלח)`, 'info'); }}>הזמנה לפורטל</Btn> : null}

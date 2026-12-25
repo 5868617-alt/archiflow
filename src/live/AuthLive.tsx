@@ -115,7 +115,7 @@ export function LiveRegister() {
         <Field label="שם מלא *" error={err.name} htmlFor="rg-n"><Input id="rg-n" value={f.name} invalid={err.name} autoComplete="name" onChange={(e: any) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="מייל *" error={err.email} htmlFor="rg-e"><Input id="rg-e" className="ltr" type="email" autoComplete="email" value={f.email} invalid={err.email} onChange={(e: any) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label="סיסמה *" error={err.pw} hint="לפחות 10 תווים, אותיות ומספרים" htmlFor="rg-p"><Input id="rg-p" type="password" autoComplete="new-password" value={f.pw} invalid={err.pw} onChange={(e: any) => setF({ ...f, pw: e.target.value })} /></Field>
-        <div><Check id="rg-t" checked={f.terms} onChange={(v: boolean) => setF({ ...f, terms: v })} label="אני מאשר/ת את תנאי השימוש ומדיניות הפרטיות" />{err.terms ? <div className="xs bad-t">{err.terms}</div> : null}</div>
+        <div><Check id="rg-t" checked={f.terms} onChange={(v: boolean) => setF({ ...f, terms: v })} label={<>אני מאשר/ת את <a href="#/terms" target="_blank" rel="noopener">תנאי השימוש</a> ואת <a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></>} />{err.terms ? <div className="xs bad-t">{err.terms}</div> : null}</div>
         {err.form ? <Callout kind="bad">{err.form}</Callout> : null}
         <Btn kind="primary" size="lg" block type="submit" disabled={busy}>{busy ? <><Spin />יוצר חשבון…</> : 'יצירת חשבון'}</Btn>
         <div className="small t-center">כבר יש חשבון? <button type="button" className="linkish" onClick={() => nav('/login')}>כניסה</button></div>

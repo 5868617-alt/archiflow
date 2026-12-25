@@ -32,7 +32,7 @@ const CTX_KEY = 'archiflow.context.v1';
 const ADMIN_FLAG = 'archiflow.admin';
 const adminEntered = () => { try { return sessionStorage.getItem(ADMIN_FLAG) === '1'; } catch { return false; } };
 const setAdminEntered = (on: boolean) => { try { if (on) sessionStorage.setItem(ADMIN_FLAG, '1'); else sessionStorage.removeItem(ADMIN_FLAG); } catch { /* ignore */ } };
-const PUBLIC = new Set(['', 'home', 'login', 'admin-login', 'register', 'forgot', 'reset-password', 'accept-invite', 'confirm', 'pricing', 'accessibility']);
+const PUBLIC = new Set(['', 'home', 'login', 'admin-login', 'register', 'forgot', 'reset-password', 'accept-invite', 'confirm', 'pricing', 'accessibility', 'terms', 'privacy']);
 
 function readPathFromUrl(): string | null {
   try {

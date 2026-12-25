@@ -15,6 +15,7 @@ import { parseRoute } from '../lib/route';
 import { date, relDay, ils, ago, monthName } from '../lib/format';
 import { DEMO_TODAY } from '../data/dates';
 import { PortalBrief, PortalInspiration } from './Brief';
+import { PortalProposals } from './Proposals';
 import { SiteReport } from './Site';
 import { PermitStepper } from './Permit';
 import { phasesOf } from '../data/api';
@@ -46,6 +47,7 @@ export function PortalRouter() {
       {page === 'brief' ? <PortalBrief key={project.id} project={project} /> : null}
       {page === 'inspiration' ? <PortalInspiration project={project} /> : null}
       {page === 'site' ? <SiteReports project={project} /> : null}
+      {page === 'proposals' ? <PortalProposals project={project} /> : null}
       {page === 'notifications' ? <Card title="התראות" pad={false}><NotificationList items={db.notifications.filter((n) => n.userId === me.id)} onGo={nav} /></Card> : null}
     </div>
   );
@@ -92,6 +94,7 @@ function Home({ project }: { project: T.Project }) {
         </div>
       </section>
       <HiddenNote project={project} />
+      {db.proposals.some((x) => x.projectId === project.id && x.status === 'sent' && x.validUntil >= todayISO) ? <button type="button" className="demo-cta" onClick={() => nav('/portal/proposals')} style={{ font: 'inherit', textAlign: 'right', width: '100%' }}><span className="demo-cta-ic"><LuFileText aria-hidden /></span><span className="grow"><b>הצעת מחיר מחכה לחתימתך</b><span className="small">אפשר לעבור עליה, לחתום או לבקש שינוי.</span></span><LuArrowLeft aria-hidden /></button> : null}
       {brief ? <button type="button" className="demo-cta" onClick={() => nav('/portal/brief')} style={{ font: 'inherit', textAlign: 'right', width: '100%' }}><span className="demo-cta-ic"><LuClipboardList aria-hidden /></span><span className="grow"><b>שאלון פתיחה מחכה לך</b><span className="small">כמה שאלות שיעזרו לנו להכיר אתכם. אפשר לשמור ולהמשיך אחר כך.</span></span><LuArrowLeft aria-hidden /></button> : null}
       <div className="grid-main-side">
         <div className="stack-lg" style={{ minWidth: 0 }}>

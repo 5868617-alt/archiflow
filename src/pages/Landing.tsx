@@ -22,6 +22,8 @@ const FAQ = [
   ['כמה זה עולה?', 'יש שני מסלולים, וכל משרד חדש מתחיל ב-14 ימי ניסיון. בשלב הזה לא גובים תשלום ולא מבקשים כרטיס אשראי. המחירים המלאים מופיעים בעמוד המחירים.'],
   ['האם הלקוחות שלי רואים הכול?', 'לא. לקוח רואה רק את הפרויקט שלו, ורק שרטוטים, מסמכים ופריטים שסימנת כמשותפים. ההגבלה נאכפת בשרת, לא רק במסך.'],
   ['אפשר לנסות לפני שנרשמים?', 'כן. בהדגמה יש משרד שלם עם פרויקטים, לקוחות ונתונים לדוגמה, ואפשר לנסות כל פעולה. שום דבר שם לא נשמר בשרת.'],
+  ['אפשר לשלוח ללקוח הודעה בוואטסאפ?', 'כן. ליד אישורים, דו״חות פיקוח, שאלון והצעות מחיר יש כפתור שפותח וואטסאפ עם הודעה מוכנה וקישור לפורטל. ההודעה נשלחת ממך, כשאת/ה לוחצ/ת שלח.'],
+  ['הפגישות מופיעות ביומן שלי?', 'כן. כל אחד בצוות יכול ליצור קישור פרטי ולהוסיף אותו ל-Google Calendar, ל-Outlook או ליומן באייפון. הפגישות, אבני הדרך והמשימות שלך יופיעו שם ויתעדכנו לבד.'],
   ['זה עובד בטלפון?', 'כן. אפשר להתקין את האתר כאפליקציה, לצלם ממצא באתר הבנייה ישר מהמצלמה, ולעבוד בכל מסך גם מהטלפון.'],
   ['מה קורה עם הנתונים שלי?', 'כל משרד מבודד במסד הנתונים, הקבצים נשמרים באחסון פרטי ונפתחים רק בקישור זמני, ובעלי המשרד יכולים לייצא את כל הנתונים בכל רגע.'],
   ['ממצאי הפיקוח הם אישור הנדסי?', 'לא. ממצאים ודו״חות הם תיעוד עבודה של המתכנן, ולא מחליפים אישור של מהנדס או של יועץ.'],
@@ -37,6 +39,7 @@ export function Landing() {
       <header className="lp-top">
         <button type="button" className="lp-brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="ArchiFlow – לראש העמוד"><Logo size={30} /><span className="ltr">Archi<span>Flow</span></span></button>
         <nav className="lp-nav hide-sm" aria-label="ניווט בעמוד">
+          <button type="button" onClick={() => go('lp-how')}>איך זה עובד</button>
           <button type="button" onClick={() => go('lp-features')}>יכולות</button>
           <button type="button" onClick={() => go('lp-portal')}>פורטל הלקוח</button>
           <button type="button" onClick={() => go('lp-faq')}>שאלות נפוצות</button>
@@ -67,6 +70,23 @@ export function Landing() {
 
         <section className="lp-kinds" aria-label="למי זה מתאים">
           <span>מתאים ל:</span>{KINDS.map((k) => <span key={k} className="lp-kind">{k}</span>)}
+        </section>
+
+        <section id="lp-how" className="lp-section lp-how">
+          <div className="lp-head"><span className="lp-eyebrow">איך זה עובד</span><h2>שלושה צעדים, מהפגישה הראשונה ועד החתימה</h2></div>
+          <div className="lp-how-grid">
+            <ol className="lp-steps">
+              <li><b>פותחים משרד</b><span>מזמינים את הצוות, ומייבאים את רשימת הלקוחות והפרויקטים מאקסל – בלי להקליד מחדש.</span></li>
+              <li><b>מנהלים את הפרויקט</b><span>שלבים ושכר טרחה, משימות, שרטוטים, מפרטים ופיקוח מהאתר. הפגישות נכנסות ליומן שלך.</span></li>
+              <li><b>הלקוח מאשר וחותם</b><span>בפורטל הלקוח רואה רק מה ששיתפת, מאשר פריטים וחותם על הצעת המחיר. תזכורת יוצאת גם בוואטסאפ.</span></li>
+            </ol>
+            <figure className="lp-video">
+              <video controls muted playsInline preload="none" poster="/how-it-works-poster.webp" aria-describedby="lp-video-d">
+                <source src="/how-it-works.mp4" type="video/mp4" />
+              </video>
+              <figcaption id="lp-video-d">סיור של 30 שניות בהדגמה: היום של בעלת המשרד, פרויקט, שלבים והצעת מחיר – והלקוחה חותמת עליה בפורטל. בלי קול.</figcaption>
+            </figure>
+          </div>
         </section>
 
         <section id="lp-features" className="lp-section">
@@ -150,6 +170,8 @@ export function Landing() {
           <button type="button" onClick={() => nav('/pricing')}>מחירים</button>
           <a href="/demo">הדגמה</a>
           <button type="button" onClick={() => nav('/accessibility')}>הצהרת נגישות</button>
+          <button type="button" onClick={() => nav('/terms')}>תנאי שימוש</button>
+          <button type="button" onClick={() => nav('/privacy')}>מדיניות פרטיות</button>
           <button type="button" onClick={() => nav('/login')}>כניסה</button>
         </nav>
         <span className="xs">© {new Date().getFullYear()} ArchiFlow</span>

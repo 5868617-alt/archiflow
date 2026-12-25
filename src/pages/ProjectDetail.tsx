@@ -1,6 +1,7 @@
 import { IS_LIVE } from '../data/dates';
 import { useState } from 'react';
-import { LuPencil, LuMapPin, LuRuler, LuCalendarClock, LuUser, LuPhone, LuMail, LuListChecks, LuPencilRuler, LuLayers, LuFileText, LuCalendarDays, LuShoppingCart, LuWallet, LuCoins, LuBadgeCheck, LuUsers, LuMessageCircle, LuActivity, LuLayoutDashboard, LuPlus, LuCheck, LuFlag, LuX, LuEye, LuLayoutTemplate, LuLandmark, LuHardHat, LuClipboardList } from 'react-icons/lu';
+import { LuPencil, LuMapPin, LuRuler, LuCalendarClock, LuUser, LuPhone, LuMail, LuListChecks, LuPencilRuler, LuLayers, LuFileText, LuCalendarDays, LuShoppingCart, LuWallet, LuCoins, LuBadgeCheck, LuUsers, LuMessageCircle, LuActivity, LuLayoutDashboard, LuPlus, LuCheck, LuFlag, LuX, LuEye, LuLayoutTemplate, LuLandmark, LuHardHat, LuClipboardList, LuSignature } from 'react-icons/lu';
+import { ProjectProposals } from './Proposals';
 import { useStore } from '../data/store';
 import { projectOf, clientOf, userName, visibleProjectIds, canSeeFinance, projectFinance, hasFeature, A, isOverdue, canManageTeam } from '../data/api';
 import { PHASES } from '../data/types';
@@ -58,7 +59,7 @@ export function ProjectDetail({ id, tab }: { id: string; tab: string }) {
     { id: 'documents', label: 'מסמכים', icon: LuFileText, count: c.docs },
     { id: 'meetings', label: 'פגישות', icon: LuCalendarDays, count: c.meetings },
     { id: 'procurement', label: 'רכש', icon: LuShoppingCart, count: c.pos, lock: !hasFeature(db, 'procurement') },
-    ...(fin ? [{ id: 'budget', label: 'תקציב ביצוע', icon: LuWallet }, { id: 'fees', label: 'שכר טרחה', icon: LuCoins, lock: !hasFeature(db, 'fees') }] : []),
+    ...(fin ? [{ id: 'budget', label: 'תקציב ביצוע', icon: LuWallet }, { id: 'fees', label: 'שכר טרחה', icon: LuCoins, lock: !hasFeature(db, 'fees') }, { id: 'proposals', label: 'הצעות מחיר', icon: LuSignature, count: db.proposals.filter((x) => x.projectId === id && x.status === 'sent').length || undefined }] : []),
     { id: 'approvals', label: 'אישורים', icon: LuBadgeCheck, count: c.ap },
     { id: 'team', label: 'צוות', icon: LuUsers, count: c.team },
     { id: 'messages', label: 'שיחה עם הלקוח', icon: LuMessageCircle, count: c.msgs, lock: !hasFeature(db, 'client_portal') },
@@ -90,6 +91,7 @@ export function ProjectDetail({ id, tab }: { id: string; tab: string }) {
       {tab === 'procurement' ? (hasFeature(db, 'procurement') ? <POTable projectId={id} /> : <LockedFeature feature="procurement" inline />) : null}
       {tab === 'budget' && fin ? <ProjectBudget projectId={id} /> : null}
       {tab === 'fees' && fin ? (hasFeature(db, 'fees') ? <ProjectFees projectId={id} /> : <LockedFeature feature="fees" inline />) : null}
+      {tab === 'proposals' && fin ? <ProjectProposals projectId={id} /> : null}
       {tab === 'approvals' ? <ApprovalList projectId={id} /> : null}
       {tab === 'team' ? <ProjectTeam id={id} /> : null}
       {tab === 'messages' ? (hasFeature(db, 'client_portal') ? <ProjectThread projectId={id} /> : <LockedFeature feature="client_portal" inline />) : null}

@@ -6,6 +6,7 @@ import { A, uid, projectOf, clientOf } from '../data/api';
 import { BRIEF_SECTIONS, BRIEF_STATUS, briefProgress, REACTIONS } from '../data/architect';
 import type * as T from '../data/types';
 import { IS_LIVE } from '../data/dates';
+import { WhatsAppBtn, portalLink } from '../ui/WhatsApp';
 import { Btn, Card, Badge, Empty, Modal, Field, Input, Textarea, Callout, Progress, Switch, IconBtn, Confirm, cx } from '../ui/core';
 import { StoredImage, useStoreImage, ImagePick } from '../ui/StoredImage';
 import { BrandMark } from './Branding';
@@ -27,6 +28,7 @@ function BriefCard({ projectId }: { projectId: string }) {
     <Card title="שאלון פתיחה ללקוח" icon={LuClipboardList} actions={<>
       {b ? <Badge tone={BRIEF_STATUS[b.status].tone} dot>{BRIEF_STATUS[b.status].label}</Badge> : null}
       {!b || b.status === 'draft' ? <Btn size="sm" kind="primary" icon={LuSend} onClick={() => setSend(true)}>שליחה ללקוח</Btn> : null}
+      {b?.status === 'sent' && portal[0] ? <WhatsAppBtn phone={portal[0].phone} label="תזכורת בוואטסאפ" text={`שלום ${portal[0].name}, שאלון הפתיחה לפרויקט "${p.name}" מחכה לך בפורטל. אפשר למלא בקצב שלך ולשמור באמצע: ${portalLink('/brief')}`} /> : null}
       {b?.status === 'submitted' ? <Btn size="sm" icon={LuRotateCcw} onClick={() => setSend(true)}>פתיחה מחדש ללקוח</Btn> : null}
     </>}>
       {!b || b.status === 'draft' ? (

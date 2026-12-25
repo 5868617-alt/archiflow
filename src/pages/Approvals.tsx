@@ -5,6 +5,7 @@ import { useStore } from '../data/store';
 import { visibleProjectIds, visibleProjects, projectOf, clientOf, contactOf, userName, A, uid, byId, canChangeProjectStatus, simulateEmail, notify } from '../data/api';
 import type * as T from '../data/types';
 import { todayISO, D } from '../data/dates';
+import { WhatsAppBtn, portalLink } from '../ui/WhatsApp';
 import { PageHead, Btn, Chips, Select, DataTable, StatusBadge, Badge, Modal, Field, Input, Textarea, Empty, Callout, Card, Drawer, KV, DemoTag, Stat } from '../ui/core';
 import { ProjectLink, PersonCell, DueCell } from './shared';
 import { date, ils } from '../lib/format';
@@ -91,6 +92,7 @@ export function ApprovalDrawer({ id, onClose }: any) {
     <Drawer title={a.title} sub={`${a.kind} · ${projectOf(db, a.projectId)?.name}`} onClose={onClose} foot={a.status === 'ממתין' ? (
       <>
         <Btn kind="navy" icon={LuBellRing} onClick={() => { if (live) { live.enqueue((api) => api.rpc('send_approval_reminder', { p_approval: a.id }), 'תזכורת נשלחה ללקוח (התראה בפורטל + מייל בתור)'); return; } run((d: any, c: any) => { simulateEmail(d, ct?.contact.email || '', `תזכורת: ${a.title} ממתין לאישורך`, 'approval_reminder', '/approvals'); if (ct?.contact.userId) notify(d, ct.contact.userId, { kind: 'approval', title: 'תזכורת: פריט ממתין לאישורך', body: a.title, link: '/portal/approvals' }); }); toast('תזכורת נרשמה (מייל מדומה – לא נשלח)', 'info'); }}>שליחת תזכורת</Btn>
+        <WhatsAppBtn size="" phone={ct?.contact.phone} label="תזכורת בוואטסאפ" text={`שלום ${ct?.contact.name || ''}, ממתין לאישורך בפורטל של ${db.office.name}: "${a.title}". אפשר לאשר או לבקש שינוי כאן: ${portalLink('/approvals')}`} />
         <Btn icon={LuEye} onClick={() => nav(refLink(a))}>לפריט המקור</Btn>
       </>
     ) : <Btn icon={LuEye} onClick={() => nav(refLink(a))}>לפריט המקור</Btn>}>

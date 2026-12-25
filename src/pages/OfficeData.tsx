@@ -6,6 +6,7 @@ import { IS_LIVE, daysFromToday } from '../data/dates';
 import { Btn, Card, Callout, Modal, Field, Input, DemoTag } from '../ui/core';
 import { buildOfficeExport, downloadBlob } from '../lib/export';
 import { date } from '../lib/format';
+import { ImportCard } from './Import';
 
 /** Settings → "הנתונים שלכם": download everything, or ask to delete the office (owner only). */
 export function OfficeDataTab() {
@@ -14,6 +15,7 @@ export function OfficeDataTab() {
   return (
     <div className="stack-lg" style={{ maxWidth: 820 }}>
       {db.office.deletionDueAt ? <DeletionScheduled /> : null}
+      <ImportCard owner={owner} />
       <ExportCard owner={owner} />
       <DeleteCard owner={owner} />
     </div>

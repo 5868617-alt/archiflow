@@ -139,6 +139,7 @@ export class Supa {
   static filter(match: Record<string, any>) {
     return Object.entries(match).map(([k, v]) => `${encodeURIComponent(k)}=${v === null ? 'is.null' : 'eq.' + encodeURIComponent(String(v))}`).join('&');
   }
+  select(table: string, query = '') { return this.rest('GET', `${table}${query ? '?' + query : ''}`, undefined, ''); }
   rpc(fn: string, args: Record<string, any> = {}) { return this.rest('POST', `rpc/${fn}`, args, ''); }
   // return=minimal: RLS select policies that look the row up by id can't see a row inside the same
   // statement, so asking for the row back would fail. Use insertReturning only where the row is needed.

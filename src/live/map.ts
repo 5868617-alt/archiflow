@@ -227,6 +227,10 @@ export function fromSnapshot(s: any, c: Ctx0) {
   const clientBriefs: T.ClientBrief[] = g('client_briefs').map((x) => ({ id: x.id, projectId: x.project_id, status: x.status, answers: x.answers || {}, sentAt: x.sent_at ? day(x.sent_at) : undefined, submittedAt: x.submitted_at ? day(x.submitted_at) : undefined }));
   const moodItems: T.MoodItem[] = g('mood_items').map((x) => ({ id: x.id, projectId: x.project_id, kind: x.kind, title: x.title || '', note: x.note || '', color: x.color || undefined, image: x.image_path || undefined, shared: !!x.shared, reaction: x.reaction || undefined, clientComment: x.client_comment || '', sort: x.sort || 0 })).sort((a, b) => a.sort - b.sort);
   const libraryItems: T.LibraryItem[] = g('library_items').map((x) => ({ id: x.id, name: x.name, category: x.category || '', supplierId: x.supplier_id || '', sku: x.sku || '', unit: x.unit || '', price: x.price == null ? null : Number(x.price), image: x.image_path || undefined, url: x.url || '', notes: x.notes || '', tags: x.tags || [] }));
+  const proposals: T.Proposal[] = g('proposals').map((x) => ({ id: x.id, projectId: x.project_id, title: x.title, intro: x.intro || '', items: (x.items || []).map((i: any) => ({ name: i.name || '', amount: Number(i.amount) || 0, note: i.note || undefined })),
+    total: Number(x.total) || 0, vatIncluded: !!x.vat_included, terms: x.terms || '', validUntil: x.valid_until, status: x.status, sentAt: x.sent_at ? day(x.sent_at) : undefined, signedAt: x.signed_at ? stamp(x.signed_at) : undefined,
+    signerName: x.signer_name || undefined, signedHash: x.signed_hash || undefined, signedContactId: x.signed_contact_id || undefined, clientComment: x.client_comment || undefined, createdBy: x.created_by || '', createdAt: day(x.created_at) }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const br = s.branding || {};
   const branding: T.Branding = { color: br.brand_color || settingsRow.brand_color || undefined, logo: br.logo_path || settingsRow.logo_path || undefined };
 
@@ -236,7 +240,7 @@ export function fromSnapshot(s: any, c: Ctx0) {
     tasks, templates, plans, annotations, specItems, specVersions, approvals, documents, meetings, absences, suppliers, purchaseOrders, budgetLines, expenses, feeMilestones,
     notifications, messages, emailLog, activity, subscriptionPlans, officeSubscription, invoices, pricingChanges, platformOffices: [] as T.PlatformOffice[], tickets, auditLog, systemEvents, announcements,
     retentionPolicies, helpArticles: seed.helpArticlesLive, faqs: seed.faqsLive,
-    projectPhases, permits, consultants, timeEntries, memberRates, siteVisits, siteFindings, clientBriefs, moodItems, libraryItems, branding,
+    projectPhases, permits, consultants, timeEntries, memberRates, siteVisits, siteFindings, clientBriefs, proposals, moodItems, libraryItems, branding,
     settings: {
       memberCanSeeFinance: !!settingsRow.member_can_see_finance, memberSeesAllProjects: !!settingsRow.member_sees_all_projects, clientSeesBudgetSummary: !!settingsRow.client_sees_budget_summary, adminCanManageBilling: !!settingsRow.admin_can_manage_billing,
       notif: { approvals: pref('approval'), tasks: pref('task'), meetings: pref('meeting'), budget: pref('budget'), comments: pref('comment'), digest: pref('digest') },
@@ -288,6 +292,7 @@ export const toRow = {
   timeEntry: (x: T.TimeEntry) => ({ id: x.id, project_id: x.projectId, user_id: x.userId, entry_date: x.date, hours: x.hours, phase_idx: x.phaseIdx ?? null, note: x.note }),
   visit: (x: T.SiteVisit) => ({ id: x.id, project_id: x.projectId, visit_date: x.date, attendees: x.attendees, summary: x.summary }),
   finding: (x: T.SiteFinding) => ({ id: x.id, project_id: x.projectId, visit_id: x.visitId, title: x.title, location: x.location, responsible: x.responsible, due_on: n0(x.dueOn), severity: x.severity, status: x.status, photo_path: x.photo || null }),
+  proposal: (x: T.Proposal) => ({ id: x.id, project_id: x.projectId, title: x.title, intro: x.intro, items: x.items.map((i) => ({ name: i.name, amount: Number(i.amount) || 0, ...(i.note ? { note: i.note } : {}) })), vat_included: x.vatIncluded, terms: x.terms, valid_until: x.validUntil }),
   mood: (x: T.MoodItem) => ({ id: x.id, project_id: x.projectId, kind: x.kind, title: x.title, note: x.note, color: x.color || null, image_path: x.image || null, shared: x.shared, sort: x.sort || 0 }),
   library: (x: T.LibraryItem) => ({ id: x.id, name: x.name, category: x.category, supplier_id: n0(x.supplierId), sku: x.sku, unit: x.unit, price: x.price ?? null, image_path: x.image || null, url: x.url || '', notes: x.notes, tags: x.tags || [] }),
   office: (o: T.Office) => ({ name: o.name, legal_name: o.legalName, city: o.city, address: o.address, phone: o.phone, email: n0(o.email), vat_id: o.vatId, logo_text: o.logoText, specialties: o.specialties || [] }),

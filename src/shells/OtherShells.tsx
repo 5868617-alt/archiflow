@@ -2,7 +2,7 @@ import { DemoTour } from './DemoTour';
 import { AccessibilityMenu } from './A11y';
 import { IS_LIVE } from '../data/dates';
 import { useState } from 'react';
-import { LuClipboardList, LuPalette, LuHardHat } from 'react-icons/lu';
+import { LuClipboardList, LuPalette, LuHardHat, LuSignature } from 'react-icons/lu';
 import { BrandMark, brandVars, brandColor } from '../pages/Branding';
 import { inkOn } from '../data/architect';
 import { LuHouse, LuPencilRuler, LuFileText, LuBadgeCheck, LuCalendarDays, LuMessageCircle, LuHistory, LuShieldCheck, LuGauge, LuBuilding2, LuUsers, LuCreditCard, LuTag, LuScrollText, LuChartBar, LuTicket, LuMegaphone, LuActivity, LuDatabase, LuSettings, LuMenu, LuBell, LuArrowRight } from 'react-icons/lu';
@@ -24,11 +24,13 @@ export function PortalShell({ children }: any) {
   const brief = db.clientBriefs.filter((b) => pids.has(b.projectId) && b.status !== 'draft');
   const mood = db.moodItems.filter((m) => pids.has(m.projectId) && m.shared);
   const reports = db.siteVisits.filter((v) => pids.has(v.projectId) && v.status === 'sent');
+  const props = db.proposals.filter((x) => pids.has(x.projectId) && ['sent', 'signed', 'declined'].includes(x.status));
   const tabs = [
     { id: '', label: 'בית', icon: LuHouse },
     { id: 'approvals', label: 'לאישורי', icon: LuBadgeCheck, count: pending },
     ...(brief.length ? [{ id: 'brief', label: 'שאלון פתיחה', icon: LuClipboardList, count: brief.filter((b) => b.status === 'sent').length }] : []),
     ...(mood.length ? [{ id: 'inspiration', label: 'לוח השראה', icon: LuPalette, count: mood.filter((m) => !m.reaction).length }] : []),
+    ...(props.length ? [{ id: 'proposals', label: 'הצעות מחיר', icon: LuSignature, count: props.filter((x) => x.status === 'sent').length }] : []),
     ...(reports.length ? [{ id: 'site', label: 'דו״חות פיקוח', icon: LuHardHat }] : []),
     { id: 'drawings', label: 'שרטוטים', icon: LuPencilRuler },
     { id: 'documents', label: 'מסמכים', icon: LuFileText },
@@ -136,10 +138,10 @@ export function PublicShell({ children, plain }: any) {
       <DemoStrip />
       {!plain ? (
         <header className="public-top">
-          <button type="button" className="brand" onClick={() => nav(live ? '/' : '/pricing')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--ink)' }}><span style={{ color: 'var(--ink)' }}><Logo /></span><span className="ltr">Archi<span>Flow</span></span></button>
+          <button type="button" className="brand" onClick={() => nav(live ? '/' : '/pricing')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--ink)', minHeight: 'var(--tap)' }}><span style={{ color: 'var(--ink)' }}><Logo /></span><span className="ltr">Archi<span>Flow</span></span></button>
           <div className="grow" />
-          <button type="button" className="btn ghost" onClick={() => nav('/pricing')}>תמחור</button>
-          <button type="button" className="btn ghost" onClick={() => nav('/help')}>מרכז עזרה</button>
+          <button type="button" className="btn ghost hide-sm" onClick={() => nav('/pricing')}>תמחור</button>
+          {live ? null : <button type="button" className="btn ghost hide-sm" onClick={() => nav('/help')}>מרכז עזרה</button>}
           <button type="button" className="btn" onClick={() => nav('/login')}>כניסה</button>
           <button type="button" className="btn primary hide-sm" onClick={() => nav('/register')}>התחלת ניסיון</button>
         </header>

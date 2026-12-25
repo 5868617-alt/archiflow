@@ -1,3 +1,4 @@
+import fs from 'fs';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { chromium } = (() => { try { return require('playwright'); } catch { return require((process.env.NODE_GLOBAL || '/home/claude/.npm-global/lib/node_modules') + '/playwright'); } })();
@@ -239,6 +240,37 @@ await go('/admin/offices/off_9'); log(await page.getByRole('button', { name: 'מ
   await v.evaluate(() => { const s = JSON.parse(localStorage.getItem('archiflow.demo.v3')); s.userId = 'cu_dana'; s.path = '/portal'; localStorage.setItem('archiflow.demo.v3', JSON.stringify(s)); }); await v.reload(); await v.waitForTimeout(1200);
   log(await v.isVisible('.tour-card') && (await v.textContent('.tour-card h2')) === 'הפרויקט של הלקוחה', 'the client portal has its own short tour');
   await v.close();
+}
+
+// 13 December additions: proposal signed in the portal, import from CSV, WhatsApp links, no Super Admin in the menu
+{
+  await go('/projects/p_cohen/proposals', 'u_yoav');
+  log(await page.isVisible('text=הצעת שכר טרחה – תכנון ופיקוח') && await page.isVisible('text=נחתמה על ידי דנה כהן'), 'proposals tab shows the signed proposal');
+  await page.click('button:has-text("הצעת מחיר חדשה")');
+  log((await page.$$('.prop-row')).length > 0, 'a new proposal starts from the fee milestones');
+  await page.fill('#pr-t', 'הצעה מבדיקת הדגמה'); await page.click('.modal-foot .btn.primary'); await page.waitForTimeout(200);
+  await page.locator('.card', { hasText: 'הצעה מבדיקת הדגמה' }).locator('button:has-text("שליחה ללקוח לחתימה")').click();
+  await page.click('.modal-foot .btn.primary'); await page.waitForTimeout(200);
+  log((await getDb()).db.proposals.find((x) => x.title === 'הצעה מבדיקת הדגמה')?.status === 'sent', 'the proposal is sent');
+  const wa = await page.locator('.card', { hasText: 'הצעה מבדיקת הדגמה' }).locator('a[href^="https://wa.me/972525550201"]').count();
+  log(wa === 1, 'WhatsApp reminder opens a chat with the client (Israeli number converted)');
+  await go('/portal/proposals', 'cu_dana');
+  const card = page.locator('.card', { hasText: 'הצעה מבדיקת הדגמה' });
+  await card.locator('.prop-sign .btn.primary').click();
+  log(await card.locator('text=יש להקליד את השם המלא').isVisible(), 'signing without a name is stopped');
+  await card.locator('.prop-sign input').first().fill('דנה כהן');
+  await card.locator('.prop-sign .check').click();
+  await card.locator('.prop-sign .btn.primary').click(); await page.waitForTimeout(200);
+  const pr = (await getDb()).db.proposals.find((x) => x.title === 'הצעה מבדיקת הדגמה');
+  log(pr?.status === 'signed' && pr.signerName === 'דנה כהן', 'the client signs the proposal in the portal');
+  await go('/settings/data', 'u_yoav');
+  fs.writeFileSync('/tmp/claude-0/demo-import.csv', '\uFEFFשם הלקוח,טלפון,עיר\r\nלקוח הדגמה מיובא,054-0000000,עכו\r\n');
+  await page.setInputFiles('#imp-file', '/tmp/claude-0/demo-import.csv'); await page.waitForTimeout(300);
+  await page.click('button:has-text("ייבוא 1 לקוחות")'); await page.waitForTimeout(200);
+  log((await getDb()).db.clients.some((c) => c.name === 'לקוח הדגמה מיובא' && c.contacts[0].phone === '054-0000000'), 'import a client list from CSV in the demo');
+  await page.click('.role-pill'); await page.waitForTimeout(200);
+  log(!(await page.isVisible('.menu-item:has-text("רון")')), 'the role menu has no Super Admin');
+  await page.keyboard.press('Escape');
 }
 
 // 12 reset

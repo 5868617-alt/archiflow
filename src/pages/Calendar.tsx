@@ -10,6 +10,7 @@ import { PageHead, Btn, Segmented, Select, Card, KV, Modal, Field, Input, Textar
 import { MeetingLine, ProjectLink, PersonCell, TaskLine } from './shared';
 import { TaskForm } from './Tasks';
 import { DOW, DOW_S, monthName, date, dateShort, relDay } from '../lib/format';
+import { LIVE_CONFIG } from '../live/config';
 
 const KIND_LABEL: Record<string, string> = { client: 'פגישת לקוח', site: 'סיור באתר', team: 'פגישת צוות', supplier: 'פגישת ספק' };
 const staff = (db: any) => db.users.filter((u: T.User) => u.officeId && u.role !== 'client' && u.status === 'פעיל');
@@ -68,15 +69,57 @@ export function CalendarPage({ query }: any) {
   );
 }
 
+/** A private address that Google / Outlook / iPhone calendars subscribe to (one-way: they read it). */
 export function CalendarSync() {
-  const { db, run, toast, live } = useStore();
+  const { live, toast } = useStore();
+  const officeId = live?.current?.officeId || null;
+  const [has, setHas] = useState<null | { created_at: string; last_used_at: string | null }>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [howTo, setHowTo] = useState(false);
+  useEffect(() => {
+    if (!live || !officeId) { setLoaded(true); return; }
+    live.api.select('calendar_feeds', `select=created_at,last_used_at&office_id=eq.${officeId}`).then((r: any[]) => { setHas(r?.[0] || null); setLoaded(true); }).catch(() => setLoaded(true));
+  }, [officeId]); // eslint-disable-line
+  const create = async () => {
+    if (!live || !officeId) return;
+    setBusy(true);
+    try {
+      const t = await live.api.rpc('calendar_feed_create', { p_office: officeId });
+      setUrl(`${LIVE_CONFIG.url()}/functions/v1/calendar-feed?t=${t}`); setHas({ created_at: new Date().toISOString(), last_used_at: null }); setHowTo(true);
+    } catch { toast('לא הצלחנו ליצור קישור. נסו שוב.', 'bad'); } finally { setBusy(false); }
+  };
+  const revoke = async () => {
+    if (!live || !officeId) return;
+    setBusy(true);
+    try { await live.api.rpc('calendar_feed_revoke', { p_office: officeId }); setHas(null); setUrl(''); toast('הקישור בוטל. היומנים שהשתמשו בו יפסיקו להתעדכן.'); } catch { toast('לא הצלחנו לבטל. נסו שוב.', 'bad'); } finally { setBusy(false); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); } catch { toast('לא הצלחנו להעתיק – סמנו את הקישור והעתיקו ידנית', 'info'); } };
   return (
-    <Card title="סנכרון יומן" icon={LuRefreshCw} actions={<FutureTag>אינטגרציה עתידית</FutureTag>}>
+    <Card title="חיבור ליומן שלך" icon={LuCalendarCheck} actions={IS_LIVE ? undefined : <DemoTag>בהדגמה אין קישור אמיתי</DemoTag>}>
       <div className="stack small">
-        {[['google', 'Google Calendar'], ['outlook', 'Microsoft Outlook']].map(([k, label]) => (
-          <div key={k} className="row between g8"><span className="ltr">{label}</span><Switch id={'sync-' + k} checked={db.settings.calendar[k]} onChange={(v: boolean) => { run(A.setSetting, `calendar.${k}`, v); toast(v ? (IS_LIVE ? `סנכרון ${label} עדיין לא זמין – ההגדרה נשמרה כהעדפה בלבד` : `סנכרון ${label} סומן – לא מתבצע חיבור אמיתי בדמו`) : 'הסנכרון בוטל', 'info'); }} /></div>
-        ))}
-        <span className="xs muted">{IS_LIVE ? 'סנכרון יומן (Google / Outlook) הוא יכולת עתידית ועדיין לא מחובר.' : 'בייצור: OAuth לכל משתמש, סנכרון דו-כיווני של פגישות פרויקט. אין חיבור בדמו.'}</span>
+        <p style={{ margin: 0 }}>קישור פרטי שמוסיפים ל-Google Calendar, ל-Outlook או ליומן באייפון. יופיעו בו הפגישות ואבני הדרך של הפרויקטים שלך, והמשימות שמוטלות עליך. היומן מתעדכן לבד – בדרך כלל כמה פעמים ביום.</p>
+        <span className="xs muted">בכיוון אחד: אירוע שמוסיפים ביומן החיצוני לא יופיע כאן.</span>
+        {!IS_LIVE ? <div><Btn disabled>יצירת קישור ליומן</Btn></div> : !loaded ? <span className="muted">בודקים…</span> : url ? (
+          <div className="stack">
+            <Callout kind="warn" title="שמרו את הקישור עכשיו">מטעמי אבטחה הוא מוצג רק פעם אחת. מי שמחזיק בו רואה את הפגישות שלך – אל תשתפו אותו.</Callout>
+            <Field label="הקישור שלך" htmlFor="cal-url"><Input id="cal-url" className="ltr" readOnly value={url} onFocus={(e: any) => e.target.select()} /></Field>
+            <div className="row g8 wrap"><Btn kind="primary" onClick={copy}>העתקת הקישור</Btn><Btn kind="ghost" onClick={() => setHowTo(!howTo)}>{howTo ? 'הסתרת ההוראות' : 'איך מוסיפים ליומן'}</Btn></div>
+          </div>
+        ) : has ? (
+          <div className="stack">
+            <span>יש לך קישור פעיל מ-{date(has.created_at.slice(0, 10))}{has.last_used_at ? ` · היומן עודכן לאחרונה ${date(has.last_used_at.slice(0, 10))}` : ' · היומן עוד לא התחבר אליו'}.</span>
+            <div className="row g8 wrap"><Btn disabled={busy} onClick={create}>קישור חדש (הישן יפסיק לעבוד)</Btn><Btn kind="danger" disabled={busy} onClick={revoke}>ביטול הקישור</Btn></div>
+          </div>
+        ) : <div><Btn kind="primary" disabled={busy || !officeId} onClick={create}>יצירת קישור ליומן</Btn></div>}
+        {howTo ? (
+          <ul className="legal-list">
+            <li><b>Google Calendar (במחשב):</b> בתפריט שבצד, ליד "יומנים אחרים" לוחצים על + ← "מכתובת URL" ← מדביקים את הקישור ← "הוספת יומן".</li>
+            <li><b>Outlook:</b> "הוספת יומן" ← "הרשמה מהאינטרנט" ← מדביקים את הקישור.</li>
+            <li><b>אייפון:</b> הגדרות ← יומן ← חשבונות ← הוספת חשבון ← אחר ← "הוספת יומן מנוי" ← מדביקים את הקישור.</li>
+          </ul>
+        ) : null}
       </div>
     </Card>
   );

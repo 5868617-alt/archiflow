@@ -752,6 +752,16 @@ export const clientBriefs: T.ClientBrief[] = [
   { id: 'cb_stern', projectId: 'p_stern', status: 'sent', sentAt: D(-3), answers: { household: 'נורית ויוסי, שלושה ילדים.' } },
 ];
 
+export const DEFAULT_PROPOSAL_TERMS = 'התשלום לפי שלבים, בתוך 14 יום מסיום כל שלב. ההצעה כוללת עד שני סבבי תיקונים בכל שלב; שינויים נוספים לפי שעות עבודה. ההצעה אינה כוללת יועצים חיצוניים, אגרות רישוי והדמיות מעבר למוגדר.';
+export const proposals: T.Proposal[] = [
+  { id: 'pr_cohen', projectId: 'p_cohen', title: 'הצעת שכר טרחה – תכנון ופיקוח', intro: 'בהמשך לפגישה שלנו, מצורפת הצעה לתכנון מלא של הדירה ולפיקוח עליון עד המסירה.',
+    items: [{ name: 'איסוף צרכים ותכנון מוקדם', amount: 38000 }, { name: 'תכנון מפורט ומפרטים', amount: 62000 }, { name: 'ליווי רכש', amount: 20000 }, { name: 'פיקוח עליון בביצוע', amount: 45000, note: 'עד 20 ביקורים' }, { name: 'מסירה', amount: 20000 }],
+    total: 185000, vatIncluded: false, terms: DEFAULT_PROPOSAL_TERMS, validUntil: '2025-12-15', status: 'signed', sentAt: '2025-11-02', signedAt: '2025-11-05T20:14', signerName: 'דנה כהן', signedHash: 'הדגמה', signedContactId: 'cc_dana', createdBy: 'u_michal', createdAt: '2025-11-01' },
+  { id: 'pr_cohen2', projectId: 'p_cohen', title: 'תוספת: עיצוב חדר עבודה וספרייה', intro: 'לבקשתכם, תוספת לתכנון חדר העבודה של אבי כולל ספרייה בנויה.',
+    items: [{ name: 'תכנון חדר עבודה', amount: 6500 }, { name: 'תכנון ספרייה ונגרות', amount: 4500 }],
+    total: 11000, vatIncluded: false, terms: DEFAULT_PROPOSAL_TERMS, validUntil: D(21), status: 'sent', sentAt: D(-2), createdBy: 'u_yoav', createdAt: D(-3) },
+];
+
 // little material swatches drawn in code (no photos in the demo)
 function texture(kind: 'terrazzo' | 'wood' | 'marble' | 'tile' | 'fabric' | 'brass' | 'concrete' | 'plant', a: string, b: string) {
   const parts: Record<string, string> = {

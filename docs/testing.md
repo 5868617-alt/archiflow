@@ -3,7 +3,7 @@
 ## 1. בדיקות אבטחה של המסד
 - **קבצים:**
   - `supabase/tests/00_supabase_emulation.sql` מדמה את מה ש-Supabase מספק: `auth.users`, `auth.uid()`, תפקידי anon/authenticated, `storage`.
-  - `supabase/tests/10_security_tests.sql` מכיל את 325 הבדיקות.
+  - `supabase/tests/10_security_tests.sql` מכיל את 381 הבדיקות.
 - **הרצה:**
   ```bash
   npm run test:db        # reset_test_db.sh + run_tests.sh
@@ -31,12 +31,12 @@
 npm run test:e2e:setup      # בונה את האתר לבדיקה, מאפס את המסד, מכין קבצי PDF אמיתיים
 npm run test:e2e:gateway &  # http://localhost:8787
 npm run test:e2e:crawl      # כל המסכים, בשני רוחבים: שגיאות קונסול, overflow, placeholders
-npm run test:e2e:flows      # 89 זרימות כתיבה, כל אחת מאומתת מול המסד
+npm run test:e2e:flows      # 107 זרימות כתיבה, כל אחת מאומתת מול המסד
 ```
 
 - **בפעם האחרונה:**
   - 132 מסלולים נקיים ב-1366px וב-400px.
-  - 89 מתוך 89 זרימות עברו.
+  - 107 מתוך 107 זרימות עברו (25.12.2026).
 - **כיסוי הזרימות:**
   - הרשמה ואימות, כולל דף הנחיתה אחרי קישור האימות ודף לקישור שפג תוקפו.
   - פתיחת משרד והזמנות.

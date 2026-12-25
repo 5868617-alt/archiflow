@@ -161,6 +161,13 @@ export interface PlatformOffice { id: string; name: string; city: string; ownerN
 /** table: project_phases – the studio's design phases for one project (fees stay in fee_milestones) */
 export type PhaseStatus = 'upcoming' | 'active' | 'done';
 export interface ProjectPhase { id: string; projectId: string; idx: number; name: string; status: PhaseStatus; budgetHours: number | null; startedOn?: string; doneOn?: string; }
+/** table: proposals – fee proposals the client signs in the portal */
+export type ProposalStatus = 'draft' | 'sent' | 'signed' | 'declined' | 'cancelled';
+export interface ProposalItem { name: string; amount: number; note?: string }
+export interface Proposal {
+  id: string; projectId: string; title: string; intro: string; items: ProposalItem[]; total: number; vatIncluded: boolean; terms: string; validUntil: string;
+  status: ProposalStatus; sentAt?: string; signedAt?: string; signerName?: string; signedHash?: string; signedContactId?: string; clientComment?: string; createdBy: string; createdAt: string;
+}
 /** table: permits */
 export type PermitStage = 'info_file' | 'preparing' | 'submitted' | 'review' | 'committee' | 'conditions' | 'granted' | 'rejected';
 export interface Permit { id: string; projectId: string; authority: string; fileNumber: string; requestType: string; stage: PermitStage; infoFileOn?: string; submittedOn?: string; committeeOn?: string; grantedOn?: string; expiresOn?: string; notes: string; }
